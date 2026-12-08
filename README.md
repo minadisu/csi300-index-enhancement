@@ -1,80 +1,72 @@
-# CSI 300 Index Enhancement: Dynamic Factor Selection and Stratified Sampling
+# CSI 300 Index Enhancement
 
-*A Python-based empirical study of benchmark-aware multi-factor equity selection in China's A-share market.*
+This repository contains my undergraduate course project on building an enhanced portfolio for the CSI 300 Index. I used a cross-sectional multi-factor model to rank constituents, selected stocks within industry and market-capitalization groups, and added holding-retention rules to limit turnover.
 
-This undergraduate quantitative finance project investigates whether dynamically selected stock characteristics can improve returns relative to the **CSI 300 Index**, while limiting unintended industry and market-capitalization exposures. The workflow combines cross-sectional factor research, rolling predictive-signal evaluation, stratified portfolio construction, turnover-aware rebalancing, and historical performance analysis.
+The research was developed in Python in the JoinQuant research environment. The repository includes the research notebook, its static HTML export, an execution script that replays stored target weights, and notes on the data and methodology.
 
-> **Research status:** The metrics below are preserved from the original research notebook, **not independently rerun or verified during repository preparation**. This is an academic backtest, not a live trading record.
+## Backtest results
 
-## Key results — research notebook (V3)
+The saved V3 research notebook reports the following results for the period from January 29, 2010 to June 15, 2026, with monthly rebalancing.
 
-| Metric | Historical backtest |
+| Metric | V3 result |
 |:--|--:|
-| Period | Jan 29, 2010 – Jun 15, 2026 |
-| Rebalancing | Monthly |
 | Strategy annualized return | 6.58% |
 | CSI 300 annualized return | 2.62% |
-| Reported annualized excess return | **3.95%** |
+| Annualized excess return | **3.95 percentage points** |
 | Annualized tracking error | **3.82%** |
 | Information ratio | **0.99** |
-| Maximum portfolio drawdown | −38.95% |
+| Strategy maximum drawdown | −38.95% |
 | Maximum relative drawdown | −4.05% |
-| Monthly excess-return win rate | 64.29% |
-| Average monthly turnover | 22.64% |
+| Months with positive active return | 64.29% |
+| Average monthly one-way turnover | 22.64% |
 
-**Interpretation:** The reported annualized excess return is the difference between the strategy and benchmark annualized returns before rounding; it is **not** a claim of a separately compounded active-return portfolio. Backtest results depend on the data vintage, signal timing, execution assumptions, and cost model.
+The annualized excess return is calculated as the strategy's annualized return minus the benchmark's annualized return. It is not the annualized return of a separately compounded active-return series. The research-side transaction-cost assumption is a fixed rate of 0.3% multiplied by estimated one-way turnover.
 
-The earlier *course-report version* uses a different end date and reports different outcomes (2010–2025; 3.26% annualized excess return and 3.55% tracking error). Results from these versions must not be interchanged.
+These figures are copied from the saved V3 notebook output. They were not independently rerun as part of the repository cleanup and should be treated as historical research results, not live or execution-validated performance.
 
-## Research question and methodology
+The original course report covers January 29, 2010 to October 31, 2025 and reports different results. Its figures describe an earlier version of the project and should not be combined with the V3 results above.
 
-The project evaluates a practical trade-off: can an index-aware portfolio capture time-varying cross-sectional return signals without taking excessive active risk against the benchmark?
+## How the strategy works
 
-1. **Investment universe.** Retrieve historical CSI 300 constituents at each monthly rebalancing date and apply eligibility/tradability filters.
-2. **Factor engineering.** Examine valuation, profitability, earnings growth, technical/return-based signals, volatility, liquidity, and size.
-3. **Cross-sectional preprocessing.** Handle missing observations, mitigate outliers using median absolute deviation (MAD), standardize factor values, neutralize selected industry and size effects, and apply symmetric (Löwdin) orthogonalization to reduce factor collinearity.
-4. **Dynamic factor selection.** Evaluate relationships between factor ranks and next-period stock returns with rolling Spearman rank information coefficients (Rank ICs). Use rolling IC information ratios (ICIRs), signal-direction consistency, and historical observations to select and weight factors.
-5. **Portfolio construction.** Rank eligible securities by their composite factor scores, select high-ranked stocks within industry × market-cap strata, and allocate approximately benchmark-consistent stratum weights. Incorporate position/turnover controls.
-6. **Evaluation.** Compare monthly portfolio and benchmark returns using active return, tracking error, information ratio, drawdown, win rate, and turnover. A separate JoinQuant transaction simulation applies stored historical target weights.
+1. **Build the universe.** Retrieve CSI 300 constituents at each rebalance date and remove stocks that fail the strategy's eligibility filters, including ST status, short listing history, suspension, and insufficient recent trading activity.
+2. **Construct and process factors.** Use valuation, profitability, growth, price-based, volatility, liquidity, and size characteristics. Apply missing-value treatment, MAD-based outlier handling, cross-sectional standardization, selected industry and size neutralization, and Löwdin symmetric orthogonalization.
+3. **Select factors over time.** Calculate monthly cross-sectional Rank ICs against next-period returns. Use an 18-month rolling window, a minimum of 12 observations, ICIR and mean-IC thresholds, and the share of positive IC observations to screen factors. Factor weights are lagged by one rebalance period.
+4. **Build the portfolio.** Divide each industry into three market-capitalization groups. Select up to two stocks per industry–size group, retaining an existing holding when it remains among the group's top five stocks. Allocate each selected group using its benchmark weight and the selected stocks' factor scores.
+5. **Control active positions.** Apply stock-level and benchmark-relative weight limits, with a dynamic active-weight budget linked to the CSI 300's position relative to its 200-day moving average.
+6. **Evaluate the results.** Calculate portfolio and benchmark returns, excess return, tracking error, information ratio, drawdowns, win rate, and turnover.
 
-This is a **stratified-sampling approach**, not a claim to have implemented a fully specified commercial multi-factor risk optimizer.
+The method is a benchmark-aware, industry–size stratified stock-selection approach. It is not a full covariance-based portfolio optimizer.
 
-## Repository guide
+## Repository contents
 
-| Resource | Description |
+| Path | Contents |
 |:--|:--|
-| [Research notebook](notebooks/index_enhancement_research.ipynb) | Main research implementation and stored notebook outputs |
-| [Notebook HTML](notebooks/index_enhancement_research.html) | Static export for convenient viewing without executing code |
-| [Trading backtest](src/joinquant_execution_backtest.py) | JoinQuant execution script; decodes embedded historical target weights rather than rebuilding signals |
-| [Research overview](docs/research_overview.md) | Extended English account of methodology, findings, version differences, and limitations |
-| [Data notes](data/README.md) | Data provenance, generated-file inventory, and access limitations |
-| [Dependencies](requirements.txt) | General Python dependencies; not an environment lockfile |
+| [notebooks/index_enhancement_research.ipynb](notebooks/index_enhancement_research.ipynb) | Research code, factor processing, portfolio construction, and historical outputs |
+| [notebooks/index_enhancement_research.html](notebooks/index_enhancement_research.html) | Static English-language view of the notebook |
+| [src/joinquant_execution_backtest.py](src/joinquant_execution_backtest.py) | JoinQuant script that replays embedded target weights; it does not recalculate factors or holdings |
+| [docs/research_overview.md](docs/research_overview.md) | Methodology, results, and limitations |
+| [data/README.md](data/README.md) | Data sources, generated files, and reproducibility notes |
+| [requirements.txt](requirements.txt) | General Python dependencies; not a tested environment lockfile |
 
-## Reproducibility and environment
+## Running the research
 
-The research notebook was developed in the **JoinQuant research environment**, using platform-provided `jqdata` and `jqfactor` APIs. Market data and fundamentals require the relevant JoinQuant account permissions. Installing the packages in `requirements.txt` does not reproduce the full platform environment or grant a data license.
+The notebook uses JoinQuant's hosted jqdata and jqfactor APIs. A standard local Python installation and the packages in requirements.txt are not sufficient to reproduce the data retrieval or the full research run. Access also depends on the permissions and data coverage of a JoinQuant account.
 
-To explore the project:
+Before rerunning the notebook, check the factor definitions, financial-data availability dates, historical constituent data, and rebalance timing. The notebook's saved outputs are useful for reviewing the original run, but a fresh run is required to verify the reported results.
 
-1. Open the [HTML notebook](notebooks/index_enhancement_research.html) to inspect the saved analytical workflow and figures.
-2. To rerun, load the [Jupyter notebook](notebooks/index_enhancement_research.ipynb) in an appropriately authorized JoinQuant environment; check factor definitions, historical index membership, availability dates, and the rebalancing convention.
-3. Regenerate factor scores and target portfolio weights in the research environment.
-4. Run the [execution backtest](src/joinquant_execution_backtest.py) in the JoinQuant backtesting environment **only after updating its embedded target weights** to match any revised research run.
-5. Verify signal/transaction timing before interpreting simulated returns.
+The execution script reads historical target weights embedded in the file. It does not rebuild the factor panel or portfolio. Its current schedule submits orders at 10:00 on the target-weight date. Since the research weights use information from that date's close, the execution schedule is not aligned with the signal timestamp. The execution script should not be treated as an independent validation of the research backtest until the signals are lagged or the execution schedule and return series are rebuilt consistently.
 
-The original dependency versions were not recorded, and an end-to-end reproduction on a fresh environment has not been demonstrated.
+## Limitations
 
-## Important methodological limitations
-
-- **Potential look-ahead bias:** A prior execution configuration trades around 10:00 on the signal date even though parts of the research workflow use same-day closing information. Results require revalidation with properly lagged signals.
-- **Fundamental-data timing:** Not every financial field was independently lagged to its actual public disclosure date. Point-in-time fidelity needs additional auditing.
-- **Portfolio constraints:** Certain fallback normalization paths may relax the intended individual-name cap when strict feasibility is not attained.
-- **Trading realism:** Simplified research-side transaction-cost and turnover assumptions differ from the execution simulator's fills and costs.
-- **Out-of-sample testing:** Dividing historical results by calendar period is not equivalent to a fully independent out-of-sample evaluation; model selection and robustness still require testing.
-- **External data:** The repository does not redistribute underlying licensed price/fundamental datasets. Embedded historical weights are not a substitute for the original factor database.
+- **Signal and execution timing:** The research return calculation uses close-to-close returns from each rebalance date to the next. The execution script currently schedules orders at 10:00 on the same date as the stored weights. This timing mismatch needs to be resolved before making claims about implementable performance.
+- **Point-in-time fundamentals:** The availability date of every accounting field has not been independently checked against its actual public disclosure date. This leaves potential look-ahead bias in fundamental factors.
+- **Subperiod analysis:** Calendar-period summaries are descriptive. They are not independent out-of-sample tests because the model and its parameters were developed using the full historical research process.
+- **Portfolio constraints:** Some fallback paths may relax the intended stock-level cap when the constraints cannot be satisfied. The resulting weights need a separate feasibility check.
+- **Trading costs and liquidity:** The research backtest applies a simplified turnover-based cost. It does not fully model market impact, intraday execution, order rejections, or volume participation limits.
+- **Reproducibility:** The repository does not include licensed raw market and fundamental data. The original package versions were not recorded, and a clean end-to-end rerun has not been demonstrated.
 
 ## Research context
 
-The methods are informed by public literature on factor investing, active portfolio management, symmetric orthogonalization, and index-enhancement approaches, including 2018 research publications from Tianfeng Securities and Huatai Securities. These third-party reports are referenced for research context, not reproduced in this repository.
+The project draws on standard work on factor investing and active portfolio management, as well as two Chinese-language industry reports from Tianfeng Securities and Huatai Securities (2018). The reports are cited as background sources; their proprietary data and analysis are not reproduced here.
 
-**Purpose:** Academic research and portfolio construction demonstration. Historical simulated performance does not guarantee future results and should not be interpreted as investment advice.
+This repository is for academic demonstration. Historical backtest results do not imply future performance.

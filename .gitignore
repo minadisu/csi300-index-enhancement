@@ -1,10 +1,11 @@
-# Local Python and notebook artifacts
+# Python and notebook artifacts
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 .venv/
 venv/
 .pytest_cache/
+
 # Credentials and local configuration
 .env
 .env.*
@@ -13,30 +14,45 @@ venv/
 *.key
 credentials*.json
 secrets*.json
+
 # OS and editor temporary files
 .DS_Store
 Thumbs.db
 ~$*
 *.tmp
 *.log
+
 # Download shortcuts and archived bundles
 *.url
 *.lnk
 *.zip
 *.7z
 *.rar
-# Raw / intermediate / holdings data: generate in an authorized environment
-数据/*
-!数据/README.md
+
+# Raw and intermediate data generated in an authorized environment
+data/*
+!data/README.md
 index_enhancement_raw*.csv
 factors4_processed*.csv
 factors5_score*.csv
 result_df*.csv
+monthly_return*.csv
+algorithm_nav*.csv
+performance*.csv
+rank_ic*.csv
+rolling_icir*.csv
+rolling_ic_positive_ratio*.csv
+dynamic_factor_weights*.csv
+dynamic_factor_selected*.csv
 *.pkl
 *.pickle
 *.parquet
 *.feather
 *.h5
-# Third-party research reports must not be redistributed
+
+# Third-party research reports should not be redistributed
+reference_reports/
+broker_reports/
 参考研报/
 券商研报/
+
