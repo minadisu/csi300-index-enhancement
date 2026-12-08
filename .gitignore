@@ -53,3 +53,6 @@ dynamic_factor_selected*.csv
 # Third-party research reports should not be redistributed
 reference_reports/
 broker_reports/
+参考研报/
+券商研报/
+
