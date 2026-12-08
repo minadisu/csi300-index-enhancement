@@ -1,10 +1,14 @@
 # -*- coding: utf-8 -*-
-# 沪深300指数增强 V3：聚宽自包含交易回测代码（修正版3）
-# 说明：
-# 1. 本文件已经内嵌 result_df_v3.csv 中的 date / code / w 三列。
-# 2. 运行时不需要再上传 result_df_v3.csv，也不需要 read_file。
-# 3. 代码只负责按 V3 目标权重交易，不重新计算因子、不重新筛选因子、不重新分层抽样。
-# 4. 建议回测区间：2010-01-01 至 2026-06-15，基准：000300.XSHG。
+# CSI 300 Index Enhancement V3: Self-contained JoinQuant execution replay
+# Important timing caveat: target weights use information from the rebalance-date close,
+# but this script schedules orders at 10:00 on that same date. The signal is therefore
+# not available at the scheduled execution time. Rebuild the signal lag, execution date,
+# and holding-period return calculation before treating this replay as executable evidence.
+# Notes:
+# 1. The file embeds the date, code, and w columns from result_df_v3.csv.
+# 2. You do not need to upload result_df_v3.csv separately or call read_file.
+# 3. This script trades according to the V3 target weights. It does not recalculate factors, select factors, or construct the stratified portfolio.
+# 4. Embedded target-weight dates: January 29, 2010 to June 15, 2026. Benchmark: 000300.XSHG.
 
 from jqdata import *
 import pandas as pd
@@ -4118,7 +4122,7 @@ def initialize(context):
         type='stock'
     )
 
-    # 若想让交易回测更接近研究端向量化回测，可把滑点改成 FixedSlippage(0)
+    # Setting FixedSlippage(0) would bring the execution replay closer to the research-side return calculation, but it would omit slippage.
     set_slippage(FixedSlippage(0.002))
 
     g.last_signal_date = None
@@ -4128,10 +4132,10 @@ def initialize(context):
 
     g.target_weight_by_date, g.target_dates = load_embedded_target_weights()
 
-    log.info('V3 自包含目标权重读取完成，不需要外部 CSV。')
-    log.info('调仓期数：{}'.format(len(g.target_dates)))
+    log.info('V3 embedded target weights loaded; no external CSV is required.')
+    log.info('Number of rebalance dates: {}'.format(len(g.target_dates)))
     if len(g.target_dates) > 0:
-        log.info('首期调仓日：{}，末期调仓日：{}'.format(g.target_dates[0], g.target_dates[-1]))
+        log.info('First rebalance date: {}; last rebalance date: {}'.format(g.target_dates[0], g.target_dates[-1]))
 
     run_daily(rebalance, time='10:00')
 
@@ -4172,35 +4176,35 @@ def rebalance(context):
 
     raw_target = g.target_weight_by_date[today]
     if raw_target is None or len(raw_target) == 0:
-        log.info('{} 无目标持仓，跳过。'.format(today))
+        log.info('{}: no target holdings; skipping.'.format(today))
         return
 
     log.info('=' * 50)
-    log.info('开始 V3 调仓：{}'.format(today))
-    log.info('原始目标持仓数量：{}'.format(len(raw_target)))
+    log.info('Starting V3 rebalance: {}'.format(today))
+    log.info('Number of raw target holdings: {}'.format(len(raw_target)))
 
     target = filter_and_normalize_targets(raw_target)
 
     if len(target) == 0:
-        log.info('{} 过滤后无可交易股票，跳过。'.format(today))
+        log.info('{}: no tradable stocks remain after filtering; skipping.'.format(today))
         return
 
-    log.info('可交易目标持仓数量：{}'.format(len(target)))
-    log.info('目标权重合计：{:.4f}'.format(builtins.sum([float(x) for x in target.values()])))
+    log.info('Number of tradable target holdings: {}'.format(len(target)))
+    log.info('Sum of target weights: {:.4f}'.format(builtins.sum([float(x) for x in target.values()])))
 
     current_positions = list(context.portfolio.positions.keys())
     target_stocks = set(target.keys())
 
-    # 先卖出非目标持仓
+    # Sell positions that are not in the target portfolio first.
     for stock in current_positions:
         if stock not in target_stocks:
             if can_sell(stock):
                 order_target_value(stock, 0)
-                log.info('卖出非目标持仓：{}'.format(stock))
+                log.info('Sold non-target holding: {}'.format(stock))
             else:
-                log.info('无法卖出，可能停牌或跌停：{}'.format(stock))
+                log.info('Could not sell {}; the stock may be suspended or at its lower price limit.'.format(stock))
 
-    # 再调整目标持仓
+    # Then adjust target holdings.
     scale = 1.0 - g.cash_buffer
 
     for stock, weight in target.items():
@@ -4208,22 +4212,22 @@ def rebalance(context):
             continue
 
         if not can_buy_or_hold(stock):
-            log.info('跳过不可买入股票：{}'.format(stock))
+            log.info('Skipping stock that cannot be bought or held: {}'.format(stock))
             continue
 
         final_weight = min(weight * scale, g.max_stock_weight)
         order_target_value(stock, context.portfolio.total_value * final_weight)
 
     g.last_signal_date = today
-    log.info('调仓完成：{}'.format(today))
+    log.info('Rebalance completed: {}'.format(today))
 
 
 def filter_and_normalize_targets(raw_target):
     """
-    过滤不可交易股票，并重新归一化。
-    修正版：不再使用 “stock in current_data” 判断。
-    聚宽的 get_current_data() 对象有时不支持正常的 in 判断，
-    直接用 current_data[stock] 读取更稳。
+    Filter out stocks that cannot be traded and renormalize the remaining weights.
+    The revised version does not use the expression 'stock in current_data'.
+    JoinQuant's get_current_data() object may not support the in operator reliably.
+    Accessing the object directly with current_data[stock] is more reliable.
     """
     current_data = get_current_data()
     target = {}
@@ -4258,17 +4262,17 @@ def filter_and_normalize_targets(raw_target):
             reason_count['current_data_error'] += 1
             continue
 
-        # 停牌不买入
+        # Do not buy suspended stocks.
         if getattr(cd, 'paused', False):
             reason_count['paused'] += 1
             continue
 
-        # ST 不买入
+        # Do not buy ST-designated stocks.
         if getattr(cd, 'is_st', False):
             reason_count['st'] += 1
             continue
 
-        # 涨停附近不买入，避免下单失败
+        # Avoid buying stocks near the upper price limit, where orders may be rejected.
         try:
             last_price = getattr(cd, 'last_price', None)
             high_limit = getattr(cd, 'high_limit', None)
@@ -4283,7 +4287,7 @@ def filter_and_normalize_targets(raw_target):
         target[stock] = weight
         reason_count['ok'] += 1
 
-    log.info('过滤统计：{}'.format(reason_count))
+    log.info('Filtering summary: {}'.format(reason_count))
 
     if len(target) == 0:
         return {}
@@ -4294,7 +4298,7 @@ def filter_and_normalize_targets(raw_target):
 
 def normalize_with_cap(weight_dict, cap):
     """
-    将权重归一化，并尽量保证单票权重不超过 cap。
+    Normalize the weights and keep each stock's weight at or below cap where feasible.
     """
     s = pd.Series(weight_dict, dtype=float)
     s = s.replace([np.inf, -np.inf], np.nan).dropna()
@@ -4327,7 +4331,7 @@ def normalize_with_cap(weight_dict, cap):
 
 def can_sell(stock):
     """
-    判断是否可以卖出。
+    Check whether a stock can be sold.
     """
     current_data = get_current_data()
 
@@ -4339,7 +4343,7 @@ def can_sell(stock):
     if getattr(cd, 'paused', False):
         return False
 
-    # 跌停附近不卖，避免无效委托
+    # Avoid selling near the lower price limit, where an order may not execute.
     try:
         last_price = getattr(cd, 'last_price', None)
         low_limit = getattr(cd, 'low_limit', None)
@@ -4355,7 +4359,7 @@ def can_sell(stock):
 
 def can_buy_or_hold(stock):
     """
-    判断是否可以买入或调整到目标权重。
+    Check whether a stock can be bought or adjusted to its target weight.
     """
     current_data = get_current_data()
 
@@ -4370,7 +4374,7 @@ def can_buy_or_hold(stock):
     if getattr(cd, 'is_st', False):
         return False
 
-    # 涨停附近不买
+    # Do not buy near the upper price limit.
     try:
         last_price = getattr(cd, 'last_price', None)
         high_limit = getattr(cd, 'high_limit', None)
@@ -4386,5 +4390,5 @@ def can_buy_or_hold(stock):
 
 def after_trading_end(context):
     if g.last_signal_date == context.current_dt.date():
-        log.info('收盘持仓数量：{}'.format(len(context.portfolio.positions)))
-        log.info('组合总资产：{:.2f}'.format(context.portfolio.total_value))
+        log.info('Number of positions at the close: {}'.format(len(context.portfolio.positions)))
+        log.info('Portfolio total value: {:.2f}'.format(context.portfolio.total_value))
