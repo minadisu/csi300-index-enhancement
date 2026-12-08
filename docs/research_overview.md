@@ -103,9 +103,22 @@ There is an unresolved timing mismatch: the research weights use information ava
 
 ## References
 
-The research was informed by standard literature on portfolio selection, factor investing, momentum, liquidity, and active management, together with the following industry reports:
+The course report cites the following background literature and industry research:
 
-- Tianfeng Securities Research Institute (2018), *Index Enhancement Strategy Based on Adaptive Risk Control* (Chinese-language report).
-- Huatai Securities Research Institute (2018), *Overview and Applications of Index Enhancement Methods* (Chinese-language report).
+1. Markowitz, H. M. (1952). Portfolio Selection. The Journal of Finance, 7(1), 77–91.
+2. Sharpe, W. F. (1964). Capital Asset Prices: A Theory of Market Equilibrium under Conditions of Risk. The Journal of Finance, 19(3), 425–442.
+3. Ross, S. A. (1976). The Arbitrage Theory of Capital Asset Pricing. Journal of Economic Theory, 13(3), 341–360.
+4. Treynor, J. L., & Black, F. (1973). How to Use Security Analysis to Improve Portfolio Selection. The Journal of Business, 46(1), 66–86.
+5. Grinold, R. C. (1989). The Fundamental Law of Active Management. The Journal of Portfolio Management, 15(3), 30–37.
+6. Fama, E. F., & French, K. R. (1992). The Cross-Section of Expected Stock Returns. The Journal of Finance, 47(2), 427–465.
+7. Fama, E. F., & French, K. R. (1993). Common Risk Factors in the Returns on Stocks and Bonds. Journal of Financial Economics, 33(1), 3–56.
+8. Jegadeesh, N., & Titman, S. (1993). Returns to Buying Winners and Selling Losers: Implications for Stock Market Efficiency. The Journal of Finance, 48(1), 65–91.
+9. Carhart, M. M. (1997). On Persistence in Mutual Fund Performance. The Journal of Finance, 52(1), 57–82.
+10. Amihud, Y. (2002). Illiquidity and Stock Returns: Cross-Section and Time-Series Effects. Journal of Financial Markets, 5(1), 31–56.
+11. Fama, E. F., & French, K. R. (2015). A Five-Factor Asset Pricing Model. Journal of Financial Economics, 116(1), 1–22.
+12. Harvey, C. R., Liu, Y., & Zhu, H. (2016). …and the Cross-Section of Expected Returns. The Review of Financial Studies, 29(1), 5–68.
+13. McLean, R. D., & Pontiff, J. (2016). Does Academic Research Destroy Stock Return Predictability? The Journal of Finance, 71(1), 5–32.
+14. Huatai Securities Research Institute (2018). Index Enhancement Methods: Summary and Examples (Chinese-language research report).
+15. Tianfeng Securities Research Institute (2018). Index Enhancement Strategy Based on Adaptive Risk Control (Chinese-language research report).
 
 The repository is a record of an undergraduate course project, not a published paper or a live investment strategy.
